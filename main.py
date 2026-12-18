@@ -30,6 +30,14 @@ one exact scene with two turns: the snubbed rice is promoted to a tasting
 menu, then eaten standing so it cannot count as a second dinner. That is
 more surprising and more recognisable than either alone, and it stays one
 tight sentence with no wasted words.
+
+Revision pass: I weighed tightening further — e.g. dropping "legally"
+(159 -> 151 chars) or "second" — but both words earn their place.
+"Legally" is the joke's engine: it frames standing up as a loophole being
+exploited, not mere laziness. "Second" names the thing being dodged, so
+the reader feels the guilt the narrator is negotiating with. Cutting
+either saves a few characters (well under the 280 gate either way) and
+flattens a turn. Keeping the line exactly as drafted.
 """
 
 import os
@@ -41,19 +49,35 @@ LINE = (
 )
 
 
+def check(line: str) -> None:
+    """Gate self-check: 1-280 chars, one line, one sentence."""
+    assert 1 <= len(line) <= 280, f"length {len(line)} outside 1-280"
+    assert "\n" not in line and "\r" not in line, "line must be single-line"
+    assert line == line.strip(), "no leading/trailing whitespace"
+    # Exactly one sentence-ending period, and it must be the final char:
+    # abbreviations would break the one-sentence read, so none are allowed.
+    assert line.endswith(".") and line.count(".") == 1, "must be one sentence"
+    assert "  " not in line, "no double spaces"
+
+
 def main() -> None:
-    assert 1 <= len(LINE) <= 280, len(LINE)
-    assert "\n" not in LINE
+    check(LINE)
+    errors = []
     for target in ("/output/entry.txt", os.path.join("output", "entry.txt")):
         try:
             os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
             with open(target, "w", encoding="utf-8") as f:
                 f.write(LINE)
+            # Read back and verify: a silent truncation would fail the gate
+            # downstream, so confirm the bytes on disk match the line.
+            with open(target, encoding="utf-8") as f:
+                assert f.read() == LINE, f"readback mismatch at {target}"
             print(f"wrote {len(LINE)} chars to {target}")
             return
-        except OSError:
+        except (OSError, AssertionError) as exc:
+            errors.append(f"{target}: {exc}")
             continue
-    raise SystemExit("could not write entry.txt")
+    raise SystemExit("could not write entry.txt (" + "; ".join(errors) + ")")
 
 
 if __name__ == "__main__":
